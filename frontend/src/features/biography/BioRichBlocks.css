@@ -1,0 +1,80 @@
+.bio-rich {
+  color: #171617;
+  text-align: justify;
+  line-height: 1.65;
+}
+
+.dark .bio-rich {
+  color: #ffffff;
+}
+
+.bio-rich p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  .bio-rich p {
+    font-size: 1.125rem;
+  }
+}
+
+.bio-rich h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+}
+
+@media (min-width: 768px) {
+  .bio-rich h2 {
+    font-size: 1.875rem;
+  }
+}
+
+.bio-rich h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+}
+
+@media (min-width: 768px) {
+  .bio-rich h3 {
+    font-size: 1.35rem;
+  }
+}
+
+.bio-rich strong,
+.bio-rich b {
+  font-weight: 700;
+}
+
+.bio-rich em,
+.bio-rich i {
+  font-style: italic;
+}
+
+.bio-rich u {
+  text-decoration: underline;
+}
+
+.bio-rich ul {
+  margin: 0;
+  padding-left: 1.35rem;
+  list-style: disc;
+  text-align: left;
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  .bio-rich ul {
+    font-size: 1.125rem;
+  }
+}
+
+.bio-rich li + li {
+  margin-top: 0.35rem;
+}

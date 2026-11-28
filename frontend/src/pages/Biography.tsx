@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ZoomReveal from '../components/ZoomReveal';
 import ScrollMarquee from '../components/ScrollMarquee';
+import BioRichBlocks from '../features/biography/BioRichBlocks';
+import { normalizeBioHtml, splitBioBlocks } from '../features/biography/bioContent';
 import { isSupabaseConfigured, publicImageUrl } from '../lib/supabase';
 import { getBiography, listGalleryImages, localizedBiographyText } from '../lib/content';
 import type { Biography as BiographyContent } from '../lib/types';
@@ -40,29 +42,19 @@ export default function Biography() {
     ? publicImageUrl(bio.image_bottom_path)
     : FALLBACK_IMAGE_BOTTOM;
   const body = localizedBiographyText(bio, i18n.language, 'content');
-  const paragraphs = body
-    ? body.split(/\n{2,}/).filter((p) => p.trim().length > 0)
-    : [t('biography.coming_soon')];
+  const blocks = body
+    ? splitBioBlocks(normalizeBioHtml(body))
+    : [`<p>${t('biography.coming_soon')}</p>`];
 
   // Quincunx distribution: first chunk next to the left image, middle chunk
   // full-width, last chunk next to the right image. Top and bottom are
   // always fed first so both image rows have text whenever possible.
-  const total = paragraphs.length;
+  const total = blocks.length;
   const topCount = Math.ceil(total / 3);
   const bottomCount = total >= 2 ? Math.ceil((total - topCount) / 2) : 0;
-  const topParagraphs = paragraphs.slice(0, topCount);
-  const middleParagraphs = paragraphs.slice(topCount, total - bottomCount);
-  const bottomParagraphs = paragraphs.slice(total - bottomCount);
-
-  const renderParagraphs = (items: string[]) =>
-    items.map((paragraph, index) => (
-      <p
-        key={index}
-        className="text-base md:text-lg leading-relaxed text-justify text-[#171617] dark:text-white mt-5 first:mt-0"
-      >
-        {paragraph}
-      </p>
-    ));
+  const topBlocks = blocks.slice(0, topCount);
+  const middleBlocks = blocks.slice(topCount, total - bottomCount);
+  const bottomBlocks = blocks.slice(total - bottomCount);
 
   // Same lift for both photos: soft depth in light mode, clearer edge in dark
   // (default shadow-lg is almost invisible on #171717).
@@ -85,18 +77,6 @@ export default function Biography() {
           {title}
         </h1>
 
-        {bio?.photo_path && (
-          <img
-            src={publicImageUrl(bio.photo_path)}
-            alt={`Portrait - ${title}`}
-            className={
-              'w-40 h-40 rounded-full object-cover mb-10 ' +
-              'ring-1 ring-[#171617]/12 shadow-[0_10px_28px_rgba(23,22,23,0.16)] ' +
-              'dark:ring-white/14 dark:shadow-[0_14px_36px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.06)]'
-            }
-          />
-        )}
-
         {/* Row 1: image left / text right */}
         <section className="flex flex-col md:flex-row items-center gap-8 md:gap-14">
           <img
@@ -105,12 +85,16 @@ export default function Biography() {
             loading="lazy"
             className={bioImageClass}
           />
-          <div className="flex-1">{renderParagraphs(topParagraphs)}</div>
+          <div className="flex-1">
+            <BioRichBlocks blocks={topBlocks} />
+          </div>
         </section>
 
         {/* Middle: full-width text */}
-        {middleParagraphs.length > 0 && (
-          <section className="mt-14 md:mt-20">{renderParagraphs(middleParagraphs)}</section>
+        {middleBlocks.length > 0 && (
+          <section className="mt-14 md:mt-20">
+            <BioRichBlocks blocks={middleBlocks} />
+          </section>
         )}
 
         {/* Scroll-driven carousels: top row slides right, bottom row slides left */}
@@ -121,8 +105,10 @@ export default function Biography() {
 
         {/* Row 2: text left / image right */}
         <section className="mt-14 md:mt-20 flex flex-col-reverse md:flex-row items-center gap-8 md:gap-14">
-          {bottomParagraphs.length > 0 && (
-            <div className="flex-1">{renderParagraphs(bottomParagraphs)}</div>
+          {bottomBlocks.length > 0 && (
+            <div className="flex-1">
+              <BioRichBlocks blocks={bottomBlocks} />
+            </div>
           )}
           <img
             src={imageBottom}
