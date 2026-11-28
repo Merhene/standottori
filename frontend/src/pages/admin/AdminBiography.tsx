@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminBreadcrumb } from '../../components/admin';
 import StatusBanner, { type Status } from '../../components/admin/StatusBanner';
+import BioEditor from '../../features/biography/BioEditor';
+import { normalizeBioHtml } from '../../features/biography/bioContent';
 import {
   getBiography,
   saveBiography,
@@ -90,8 +92,8 @@ export default function AdminBiography() {
       .then(([bio, images]) => {
         setTitleFr(bio.title_fr ?? bio.title ?? '');
         setTitleEn(bio.title_en ?? '');
-        setContentFr(bio.content_fr ?? bio.content ?? '');
-        setContentEn(bio.content_en ?? '');
+        setContentFr(normalizeBioHtml(bio.content_fr ?? bio.content ?? ''));
+        setContentEn(normalizeBioHtml(bio.content_en ?? ''));
         setPhotoPath(bio.photo_path);
         setImageTopPath(bio.image_top_path);
         setImageBottomPath(bio.image_bottom_path);
@@ -267,17 +269,16 @@ export default function AdminBiography() {
               <label htmlFor="bio-content" className="block text-sm font-semibold mb-2">
                 Contenu ({locale === 'fr' ? 'FR' : 'EN'})
               </label>
-              <textarea
+              <BioEditor
+                key={locale}
                 id="bio-content"
                 value={activeContent}
-                onChange={(e) => setActiveContent(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-transparent min-h-64"
+                onChange={setActiveContent}
                 placeholder={
                   locale === 'fr'
-                    ? 'Écrivez la biographie ici...'
-                    : 'Write the biography here...'
+                    ? 'Écrivez la biographie ici…'
+                    : 'Write the biography here…'
                 }
-                rows={12}
               />
             </div>
 
