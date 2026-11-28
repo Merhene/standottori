@@ -78,7 +78,7 @@ export default function Biography() {
       logoSrc="/images/logotrans-cutout.png"
       logoLightSrc="/images/logotrans-wht-cutout.png"
       neonSrc="/images/logoneon.png"
-      lightSrc="/images/logocreuse.png"
+      lightSrc="/images/logocreuse2.png"
     >
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl md:text-5xl font-bold text-[#171617] dark:text-white mb-10 md:mb-14">
