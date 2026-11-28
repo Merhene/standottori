@@ -13,7 +13,7 @@
 }
 
 .light .gallery-hub {
-  --gallery-void: #f5f1e8;
+  --gallery-void: #f8f8f8;
 }
 
 @media (min-width: 768px) {
@@ -154,7 +154,7 @@
 }
 
 .light .gallery-expand {
-  --gallery-void: #f5f1e8;
+  --gallery-void: #f8f8f8;
 }
 
 .gallery-expand.is-fill,
@@ -276,7 +276,7 @@
 }
 
 .light .gallery-reveal__void {
-  --gallery-void: #f5f1e8;
+  --gallery-void: #f8f8f8;
 }
 
 .gallery-reveal__void.is-out {
@@ -312,7 +312,7 @@
 }
 
 .light .gallery-grid-page {
-  background: #f5f1e8;
+  background: #f8f8f8;
   color: #171617;
 }
 
