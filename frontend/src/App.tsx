@@ -8,7 +8,6 @@ import Events from './pages/Events';
 import Gallery from './pages/Gallery';
 import Contact from './pages/Contact';
 import YouTube from './pages/YouTube';
-import Playground from './pages/Playground';
 import Legal from './pages/Legal';
 import Privacy from './pages/Privacy';
 import GalleryBook from './pages/gallery/GalleryBook';
@@ -19,6 +18,8 @@ import RequireAdmin from './components/admin/RequireAdmin';
 import { UnlockContext, OVERLAY_FADE_MS } from './hooks/useUnlock';
 import { isSupabaseConfigured } from './lib/supabase';
 import { getSiteSettings } from './lib/content';
+
+const Playground = lazy(() => import('./features/tattoo-playground/spike/Playground'))
 
 // Admin pages are code-split: visitors never download them
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -96,6 +97,9 @@ function App() {
           <BrowserRouter>
               <Suspense fallback={<AdminFallback />}>
                 <Routes>
+                  {import.meta.env.DEV && !isSupabaseConfigured && (
+                    <Route path="/__hm08" element={<Playground />} />
+                  )}
                   <Route path="/" element={<Layout />}>
                     <Route index element={<Home />} />
                     <Route path="biography" element={<Biography />} />
