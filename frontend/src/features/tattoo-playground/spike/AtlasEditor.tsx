@@ -5,12 +5,18 @@ import { torsoPaths, type Frame } from './projection'
 import { drawSheet, drawWrap, hitsWrap, forearmSurface, wrap, type Pattern } from './forearm'
 import { drawTorso, torsoSheet } from './torso'
 import { height, landmarks, type Torso } from './torsoGeometry'
+import { sleeveSheet, type Limb } from './armGeometry'
+import { drawSleeve } from './sleeve'
+import { drawShoulder, shoulderChart } from './shoulder'
+import type { Shoulder } from './shoulderGeometry'
 
 interface Props {
   geometry: BufferGeometry
   plane?: Frame
   cylinder?: Pattern
   torso?: Torso
+  sleeve?: Limb
+  shoulder?: Shoulder
   facing:number
   face:(index:number)=>void
   texture: CanvasTexture
@@ -24,18 +30,19 @@ interface Props {
 const home = { u: .5, v: .5, zoom: 1 }
 const clamp = (n: number, max = 1, min = 0) => Math.max(min, Math.min(max, n))
 
-export default function AtlasEditor({ geometry, texture, art, checker, probe, focus, move, plane, cylinder, torso, facing, face }: Props) {
-  const surface = useMemo(()=>torso ? {length:height,sheet:torsoSheet,perimeter:torso.perimeter} : forearmSurface,[torso])
+export default function AtlasEditor({ geometry, texture, art, checker, probe, focus, move, plane, cylinder, torso, sleeve, shoulder, facing, face }: Props) {
+  const surface = useMemo(()=>sleeve ? {length:sleeve.length,sheet:sleeveSheet,perimeter:sleeve.perimeter}
+    : torso ? {length:height,sheet:torsoSheet,perimeter:torso.perimeter} : forearmSurface,[torso,sleeve])
   const {length,sheet,perimeter} = surface
-  const center = torso ? torso.guide(facing,.5) : .5
-  const editorArt = useMemo(()=>torso ? {...art,u:wrap(art.u-center+.5)} : art,[torso,art,center])
+  const center = sleeve ? (facing ? .75 : .25) : torso ? torso.guide(facing,.5) : .5
+  const editorArt = useMemo(()=>torso || sleeve ? {...art,u:wrap(art.u-center+.5)} : art,[torso,sleeve,art,center])
   const paths = useMemo(() => cylinder ? null : plane ? torsoPaths(geometry, plane) : atlasPaths(geometry), [geometry, plane, cylinder])
   const canvas = useRef<HTMLCanvasElement>(null)
   const base = useRef<HTMLCanvasElement>(null)
-  const [view, setView] = useState(home)
+  const [view, setView] = useState(shoulder ? { u: .5, v: .52, zoom: .92 } : home)
   const [wire, setWire] = useState(!plane)
   const [size, setSize] = useState({ w: 1, h: 1 })
-  const unit = Math.min(size.w, size.h*(torso ? 1.85 : 1)) * .95
+  const unit = Math.min(size.w, size.h*(torso ? 1.85 : sleeve ? 1.05 : shoulder ? 1.08 : 1)) * .95
   const scale = unit * view.zoom
   const active = useRef(new Map<number, { x: number; y: number }>())
   const dragging = useRef(false)
@@ -51,8 +58,8 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
   }, [])
 
   useEffect(() => {
-    setView({ ...focus, zoom: probe ? 5 : 1 })
-  }, [focus, probe])
+    setView({ ...focus, zoom: probe ? 5 : shoulder ? .92 : 1 })
+  }, [focus, probe, shoulder])
 
   const zoomAt = useCallback((factor: number, x = 0, y = 0, dx = 0, dy = 0) => {
     setView(old => {
@@ -87,6 +94,8 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
       ctx.scale(scale, scale)
     }
     const ctx = base.current!.getContext('2d')!
+    if (shoulder) return drawShoulder(ctx,scale,shoulder)
+    if (sleeve) return drawSleeve(ctx,scale,sleeve,center)
     if (torso) return drawTorso(ctx,scale,torso,center)
     if (!paths) return drawSheet(ctx,scale)
     if (plane) {
@@ -107,11 +116,11 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
     ctx.strokeStyle = plane ? '#54677788' : '#303840'
     ctx.lineWidth = 1.3 / scale
     ctx.stroke(paths.outline)
-  }, [paths, size, view, scale, wire, plane, torso,center])
+  }, [paths, size, view, scale, wire, plane, torso,sleeve,shoulder,center])
 
   useLayoutEffect(() => {
-    if (!plane && !cylinder) paint(texture, art, checker)
-  }, [texture, art, checker, plane, cylinder])
+    if (!plane && !cylinder && !shoulder) paint(texture, art, checker)
+  }, [texture, art, checker, plane, cylinder, shoulder])
 
   useLayoutEffect(() => {
     const el = canvas.current!
@@ -121,7 +130,17 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
     ctx.clearRect(0, 0, el.width, el.height)
     ctx.restore()
     if (cylinder) return drawWrap(ctx,texture.image,editorArt,cylinder,surface)
-    if (plane) {
+    if (shoulder) {
+      // Chart v grows upward on screen, matching the 3D stamp: texture top sits toward higher v.
+      for (const k of [-1, 0, 1]) {
+        ctx.save()
+        ctx.translate(art.u + k, shoulderChart - art.v)
+        ctx.rotate(art.angle * Math.PI / 180)
+        ctx.globalAlpha = art.u + k < -.02 || art.u + k > 1.02 ? .38 : 1
+        ctx.drawImage(texture.image, -art.width / 2, -art.width / 2, art.width, art.width)
+        ctx.restore()
+      }
+    } else if (plane) {
       ctx.save()
       ctx.translate(art.u, 1-art.v)
       ctx.rotate(art.angle*Math.PI/180)
@@ -135,7 +154,7 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
       ctx.arc(probe.u, 1-probe.v, 8 / scale, 0, 2*Math.PI)
       ctx.stroke()
     }
-  }, [texture, art, checker, probe, size, view, scale, wire, plane, cylinder,editorArt,surface])
+  }, [texture, art, checker, probe, size, view, scale, wire, plane, cylinder,editorArt,surface,shoulder])
 
   function finish(id: number) {
     active.current.delete(id)
@@ -143,14 +162,14 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
   }
 
   return <section className="hm-pane">
-    <header><h2>2D · {torso ? 'Torso' : cylinder ? 'Forearm' : plane ? (plane.sign > 0 ? 'Chest' : 'Back') : 'UV atlas'}</h2>
-      {torso && <select aria-label="Center editor" value={facing} onChange={e=>{face(Number(e.target.value));setView(home)}}>
-        {landmarks.map((name,i)=><option key={name} value={i}>{name}</option>)}
+        <header><h2>2D · {shoulder ? 'Shoulder' : sleeve ? 'Sleeve' : torso ? 'Torso' : cylinder ? 'Forearm' : plane ? (plane.sign > 0 ? 'Chest' : 'Back') : 'UV atlas'}</h2>
+      {(torso || sleeve) && <select aria-label="Center editor" value={facing} onChange={e=>{face(Number(e.target.value));setView(home)}}>
+        {(sleeve ? ['Outer','Inner'] : landmarks).map((name,i)=><option key={name} value={i}>{name}</option>)}
       </select>}
       {!cylinder && <label><input type="checkbox" checked={wire} onChange={e => setWire(e.target.checked)} /> Mesh</label>}
       <button aria-label="Zoom out" onClick={() => zoomAt(.67)}>−</button>
       <button aria-label="Zoom in" onClick={() => zoomAt(1.5)}>+</button>
-      <button onClick={() => setView(home)}>Fit</button>
+      <button onClick={() => setView(shoulder ? { u: .5, v: .52, zoom: .92 } : home)}>Fit</button>
     </header>
     <div className="hm-stage">
       <canvas ref={base} aria-hidden />
@@ -168,6 +187,11 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
           const x = e.clientX-r.left-r.width/2 - (art.u-view.u)*scale
           const y = e.clientY-r.top-r.height/2 + (art.v-view.v)*scale
           dragging.current = active.current.size === 1 && Math.hypot(x,y) <= Math.max(22, art.width*scale*.71)
+          if (shoulder) {
+            const sx = (e.clientX-r.left-r.width/2)/scale + view.u
+            const sy = shoulderChart - ((e.clientY-r.top-r.height/2)/scale + (1-view.v))
+            dragging.current = active.current.size === 1 && Math.hypot(sx-art.u, sy-art.v) <= Math.max(.04, art.width*.71)
+          }
         }}
         onPointerMove={e => {
           const last = active.current.get(e.pointerId)
@@ -192,7 +216,9 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
                 u: wrap(p.u+turn(e.clientX,e.clientY)-turn(last.x,last.y)),
                 v: clamp(p.v-dy*sheet/(scale*length)),
               }
-            } else pending.current = { u: clamp(p.u+dx/scale), v: clamp(p.v-dy/scale) }
+            } else pending.current = shoulder
+              ? { u: clamp(p.u+dx/scale, 1.05, -.05), v: clamp(p.v-dy/scale, 1.12, -.05) }
+              : { u: clamp(p.u+dx/scale), v: clamp(p.v-dy/scale) }
             if (!frame.current) frame.current = requestAnimationFrame(() => {
               move(pending.current!)
               pending.current = null
@@ -207,6 +233,8 @@ export default function AtlasEditor({ geometry, texture, art, checker, probe, fo
         onPointerCancel={e => finish(e.pointerId)}
       />
     </div>
-    <footer>{torso ? 'Pink areas are outside the torso · Faded ink stays editable' : 'Drag mark to move · Drag background to pan · Pinch or scroll to zoom'}</footer>
+    <footer>{shoulder ? 'Pink areas are outside the shoulder chart · Faded copies stay editable across the cut'
+      : sleeve ? 'Pink areas are outside the supported arm · Faded ink stays editable'
+      : torso ? 'Pink areas are outside the torso · Faded ink stays editable' : 'Drag mark to move · Drag background to pan · Pinch or scroll to zoom'}</footer>
   </section>
 }

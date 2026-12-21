@@ -9,6 +9,7 @@
   padding: 18px clamp(12px, 2vw, 32px) 32px;
   accent-color: #bc1740;
   font-variant-numeric: tabular-nums;
+  overflow-x: hidden;
 }
 .dark .hm-lab { --surface: #222124; --ink: #f0eeec; color-scheme: dark; }
 div.flex-grow > .hm-lab { padding-top: 76px; }
@@ -34,6 +35,21 @@ div.flex-grow > .hm-lab { padding-top: 76px; }
 .hm-lab label { min-height: 44px; cursor: pointer; }
 .hm-lab input[type=checkbox] { width: 16px; height: 16px; }
 .hm-bar { flex-wrap: wrap; margin: 14px 0; gap: 6px 12px; }
+.hm-modes, .hm-import { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hm-error { width: 100%; margin: 0; color: #9b1538; }
+.hm-status {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.hm-status[data-level="VALID"] { border-color: #2f7d4a; }
+.hm-status[data-level="WARNING"] { border-color: #b58112; }
+.hm-status[data-level="INVALID"] { border-color: #b4233f; }
+.hm-status small { display: block; opacity: .82; font: 12px/1.45 ui-monospace, monospace; }
 .hm-presets { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 6px; }
 .hm-presets.hm-arm { flex-wrap: wrap; }
 @media (max-width: 839px) {
@@ -88,6 +104,7 @@ div.flex-grow > .hm-lab { padding-top: 76px; }
   padding: 12px;
   margin-top: 14px;
 }
+.hm-adjust .hm-modes { grid-column: 1 / -1; }
 .hm-adjust small { display: block; opacity: .8; font: 12px/1.6 monospace; white-space: pre; }
 .hm-adjust label { grid-column: 1/-1; }
 .hm-adjust label span { width: 48px; text-align: right; }

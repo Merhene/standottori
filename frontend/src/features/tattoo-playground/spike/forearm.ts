@@ -1,5 +1,5 @@
 import { RepeatWrapping, Vector3 } from 'three'
-import { localTexture, makeTexture, type Artwork } from './atlas'
+import { artHeight, localTexture, makeTexture, type Artwork } from './atlas'
 
 // HM08 Body: perimeter-weighted centers of transverse triangle cuts. +X is
 // anatomical left. Stop before the palm flare and proximal elbow bend.
@@ -45,14 +45,16 @@ export function armMark(i: number): Artwork {
 export function pattern(i: number) {
   return i === 3 ? 'band' : i === 7 ? 'grid' : i === 6 ? 'vine' : 'mark'
 }
-export type Pattern = ReturnType<typeof pattern> | 'botanical'
-export const full = (kind: Pattern) => kind === 'band' || kind === 'grid'
+export type Pattern = ReturnType<typeof pattern> | 'botanical' | 'sleeve' | 'spiral' | 'line' | 'scapula' | 'emblem' | 'cross' | 'diag' | 'type' | 'thin' | 'imported' | 'ratio'
+export const full = (kind: Pattern) => kind === 'band' || kind === 'grid' || kind === 'spiral'
 export function armTexture(size: number, kind: Pattern) {
   if (kind === 'mark') return localTexture(size)
   const texture = makeTexture(size)
   texture.anisotropy = 4
   if (full(kind)) texture.wrapS = RepeatWrapping
   const ctx: CanvasRenderingContext2D = texture.image.getContext('2d')!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0,0,size,size)
   ctx.scale(size/800,size/800)
   ctx.strokeStyle = '#19181c'
   ctx.fillStyle = '#bd163b'
@@ -65,6 +67,42 @@ export function armTexture(size: number, kind: Pattern) {
       ctx.scale(1,5)
       ctx.fillStyle = '#19181c'
       ctx.fill(new Path2D('M10 40 L48 40 90 80 48 120 10 120 52 80Z'))
+      ctx.restore()
+    }
+  } else if (kind === 'spiral') {
+    ctx.lineWidth = 18
+    ctx.beginPath()
+    ctx.moveTo(-40,80)
+    for (let x=-40;x<=840;x+=20) ctx.lineTo(x, 120+x*.72)
+    ctx.stroke()
+    ctx.strokeStyle = '#bd163b'
+    ctx.lineWidth = 6
+    ctx.beginPath()
+    ctx.moveTo(-40,96)
+    for (let x=-40;x<=840;x+=20) ctx.lineTo(x, 136+x*.72)
+    ctx.stroke()
+  } else if (kind === 'line') {
+    ctx.fillRect(395,20,10,760)
+    for (let y=80; y<760; y+=120) {
+      ctx.fillRect(370,y,60,8)
+    }
+  } else if (kind === 'sleeve') {
+    ctx.lineCap = 'round'
+    ctx.fillStyle = ctx.strokeStyle = '#101010'
+    ctx.lineWidth = 7
+    ctx.stroke(new Path2D('M430 40 C360 180 490 300 400 430 S310 620 390 760'))
+    ctx.lineWidth = 3
+    ctx.stroke(new Path2D('M418 70 C390 200 470 320 392 450'))
+    for (const [x,y,angle,len] of [
+      [390,120,-40,70],[455,190,50,78],[360,280,-55,82],[430,360,42,74],
+      [345,470,-48,70],[410,540,38,66],[370,640,-35,60],[400,710,30,52],
+    ] as const) {
+      ctx.save()
+      ctx.translate(x,y)
+      ctx.rotate(angle*Math.PI/180)
+      ctx.scale(len/90,len/90)
+      ctx.lineWidth = 3
+      ctx.fill(new Path2D('M0 0 Q28 -22 70 -8 Q48 18 0 0'))
       ctx.restore()
     }
   } else if (kind === 'grid') {
@@ -130,9 +168,10 @@ export function drawWrap(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement
   const repeat = full(kind)
   const angle = art.angle*Math.PI/180
   const size = art.width*px
+  const sizeH = artHeight(art)*px
   const center = repeat ? wrap(art.u+art.angle/360) : art.u
   const centerY = mid+(.5-art.v)*h
-  const extent = size*(repeat ? .5 : Math.SQRT1_2)
+  const extent = Math.max(size, sizeH)*(repeat ? .5 : Math.SQRT1_2)
   ctx.save()
   ctx.resetTransform()
   ctx.translate(t.e+t.a*.5,0)
@@ -157,7 +196,7 @@ export function drawWrap(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement
         ctx.save()
         ctx.translate(x,centerY)
         ctx.rotate(angle)
-        ctx.drawImage(image,-size/2,-size/2,size,size)
+        ctx.drawImage(image,-size/2,-sizeH/2,size,sizeH)
         ctx.restore()
       }
     }
@@ -176,7 +215,7 @@ export function hitsWrap(x: number, y: number, art: Artwork, kind: Pattern, surf
   const a = art.angle*Math.PI/180
   return [-1,0,1].some(k => {
     const dx = x-(art.u-.5+k)*width
-    return Math.abs(dx*Math.cos(a)+dy*Math.sin(a)) <= art.width*(kind==='vine'?.11:.5)+.04
-      && Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<=art.width*(kind==='botanical'?.24:.5)+.04
+    return Math.abs(dx*Math.cos(a)+dy*Math.sin(a)) <= art.width*(kind==='vine'||kind==='line'?.11:.5)+.04
+      && Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<=art.width*(kind==='botanical'||kind==='sleeve'?.46:.5)+.04
   })
 }

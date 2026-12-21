@@ -9,7 +9,18 @@ export const presets = [
 ]
 
 export interface Point { u: number; v: number }
-export interface Artwork extends Point { width: number; angle: number }
+export interface Artwork extends Point {
+  width: number
+  angle: number
+  height?: number
+  opacity?: number
+  flipX?: boolean
+  flipY?: boolean
+}
+
+export function artHeight(art: Artwork) {
+  return art.height ?? art.width
+}
 
 export function placement(geometry: BufferGeometry, index: number): Artwork {
   const { vertex, width } = presets[index]
