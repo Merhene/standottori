@@ -2,16 +2,57 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listGalleryImages } from '../lib/content';
 import { isSupabaseConfigured, publicImageUrl } from '../lib/supabase';
+import type { GalleryCoverSlot, GalleryImage } from '../lib/types';
 import './Gallery.css';
 
-/** Used until Cover images are uploaded in admin */
-const FALLBACK_COVERS = {
-  book: '/images/back-tattoo.jpg',
-  flash: '/images/tattoo_ex3.jpg',
-} as const;
+interface CoverUrls {
+  book: string | null;
+  flash: string | null;
+}
+
+const EMPTY_COVERS: CoverUrls = { book: null, flash: null };
+
+function coverUrlForSlot(images: GalleryImage[], slot: GalleryCoverSlot): string | null {
+  const match = images.find((img) => img.title === slot);
+  if (!match?.storage_path) return null;
+  const url = publicImageUrl(match.storage_path);
+  return url || null;
+}
+
+interface CoverMediaProps {
+  image: string | null;
+  imageClassName: string;
+  placeholderClassName: string;
+  onFailed?: () => void;
+}
+
+function CoverMedia({ image, imageClassName, placeholderClassName, onFailed }: CoverMediaProps) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [image]);
+
+  if (!image || failed) {
+    return <div className={placeholderClassName} aria-hidden="true" />;
+  }
+
+  return (
+    <img
+      className={imageClassName}
+      src={image}
+      alt=""
+      draggable={false}
+      onError={() => {
+        setFailed(true);
+        onFailed?.();
+      }}
+    />
+  );
+}
 
 interface GallerySectionProps {
-  image: string;
+  image: string | null;
   title: string;
   link: string;
   onSelect: (payload: ExpandPayload) => void;
@@ -19,7 +60,7 @@ interface GallerySectionProps {
 }
 
 export interface ExpandPayload {
-  image: string;
+  image: string | null;
   title: string;
   link: string;
   rect: DOMRect;
@@ -29,6 +70,13 @@ type ExpandPhase = 'start' | 'fill' | 'plunge' | 'void';
 
 function GallerySection({ image, title, link, onSelect, dismissed }: GallerySectionProps) {
   const panelRef = useRef<HTMLButtonElement>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [image]);
+
+  const displayImage = failed ? null : image;
 
   return (
     <button
@@ -39,10 +87,15 @@ function GallerySection({ image, title, link, onSelect, dismissed }: GallerySect
       onClick={() => {
         const el = panelRef.current;
         if (!el) return;
-        onSelect({ image, title, link, rect: el.getBoundingClientRect() });
+        onSelect({ image: displayImage, title, link, rect: el.getBoundingClientRect() });
       }}
     >
-      <img className="gallery-hub__image" src={image} alt="" draggable={false} />
+      <CoverMedia
+        image={displayImage}
+        imageClassName="gallery-hub__image"
+        placeholderClassName="gallery-hub__placeholder"
+        onFailed={() => setFailed(true)}
+      />
       <div className="gallery-hub__scrim" aria-hidden="true" />
       <div className="gallery-hub__label">
         <h2 className="gallery-hub__title">{title}</h2>
@@ -105,7 +158,11 @@ function ExpandLayer({ payload, onDone }: ExpandLayerProps) {
       }
       aria-hidden="true"
     >
-      <img className="gallery-expand__image" src={payload.image} alt="" draggable={false} />
+      <CoverMedia
+        image={payload.image}
+        imageClassName="gallery-expand__image"
+        placeholderClassName="gallery-expand__placeholder"
+      />
       <div className="gallery-expand__ink" />
       <div className="gallery-expand__void" />
       <p className={`gallery-expand__title ${phase === 'fill' || phase === 'plunge' ? 'is-in' : ''}`}>
@@ -118,22 +175,37 @@ function ExpandLayer({ payload, onDone }: ExpandLayerProps) {
 export default function Gallery() {
   const navigate = useNavigate();
   const [expand, setExpand] = useState<ExpandPayload | null>(null);
-  const [covers, setCovers] = useState<{ book: string; flash: string }>({ ...FALLBACK_COVERS });
+  const [covers, setCovers] = useState<CoverUrls>(EMPTY_COVERS);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
-    listGalleryImages('cover')
-      .then((images) => {
-        const book = images.find((img) => img.title === 'book');
-        const flash = images.find((img) => img.title === 'flash');
+    const requestId = ++requestIdRef.current;
+
+    const loadCovers = async () => {
+      if (!isSupabaseConfigured) {
+        if (requestId !== requestIdRef.current) return;
+        setCovers(EMPTY_COVERS);
+        return;
+      }
+
+      try {
+        const images = await listGalleryImages('cover');
+        if (requestId !== requestIdRef.current) return;
         setCovers({
-          book: book ? publicImageUrl(book.storage_path) : FALLBACK_COVERS.book,
-          flash: flash ? publicImageUrl(flash.storage_path) : FALLBACK_COVERS.flash,
+          book: coverUrlForSlot(images, 'book'),
+          flash: coverUrlForSlot(images, 'flash'),
         });
-      })
-      .catch(() => {
-        // Keep static fallbacks
-      });
+      } catch {
+        if (requestId !== requestIdRef.current) return;
+        setCovers(EMPTY_COVERS);
+      }
+    };
+
+    void loadCovers();
+
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, []);
 
   const handleSelect = (payload: ExpandPayload) => {
@@ -169,7 +241,13 @@ export default function Gallery() {
         dismissed={!!expand && expand.link !== '/gallery/flash'}
       />
 
-      {expand && <ExpandLayer payload={expand} onDone={handleExpandDone} />}
+      {expand && (
+        <ExpandLayer
+          key={`${expand.link}:${expand.image ?? 'placeholder'}`}
+          payload={expand}
+          onDone={handleExpandDone}
+        />
+      )}
     </div>
   );
 }
