@@ -50,13 +50,28 @@
   pointer-events: none;
 }
 
-.gallery-hub__image {
+.gallery-hub__image,
+.gallery-hub__placeholder {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.gallery-hub__image {
   object-fit: cover;
   transition: transform 0.5s ease;
+}
+
+.gallery-hub__placeholder,
+.gallery-expand__placeholder {
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--gallery-void) 86%, #8d8882) 0%,
+      var(--gallery-void) 52%,
+      color-mix(in srgb, var(--gallery-void) 90%, #6a6661) 100%
+    );
 }
 
 .gallery-hub__scrim {
@@ -166,10 +181,10 @@
   height: 100vh !important;
 }
 
-.gallery-expand__image {
+.gallery-expand__image,
+.gallery-expand__placeholder {
   width: 100%;
   height: 100%;
-  object-fit: cover;
   display: block;
   transform: scale(1);
   transform-origin: 50% 42%;
@@ -180,24 +195,32 @@
     opacity 0.35s ease;
 }
 
+.gallery-expand__image {
+  object-fit: cover;
+}
+
 /* Dive into the dark grain of the photo */
-.gallery-expand.is-plunge .gallery-expand__image {
+.gallery-expand.is-plunge .gallery-expand__image,
+.gallery-expand.is-plunge .gallery-expand__placeholder {
   transform: scale(3.6);
   filter: brightness(0.18) contrast(1.35) saturate(0.7);
 }
 
-.gallery-expand.is-void .gallery-expand__image {
+.gallery-expand.is-void .gallery-expand__image,
+.gallery-expand.is-void .gallery-expand__placeholder {
   transform: scale(4.2);
   filter: brightness(0) contrast(1.2);
   opacity: 0;
 }
 
 /* Light mode: plunge into the bright grain, land on cream */
-.light .gallery-expand.is-plunge .gallery-expand__image {
+.light .gallery-expand.is-plunge .gallery-expand__image,
+.light .gallery-expand.is-plunge .gallery-expand__placeholder {
   filter: brightness(1.75) contrast(0.92) saturate(0.8);
 }
 
-.light .gallery-expand.is-void .gallery-expand__image {
+.light .gallery-expand.is-void .gallery-expand__image,
+.light .gallery-expand.is-void .gallery-expand__placeholder {
   filter: brightness(2.1);
   opacity: 0;
 }
@@ -409,10 +432,12 @@
 @media (prefers-reduced-motion: reduce) {
   .gallery-hub__panel,
   .gallery-hub__image,
+  .gallery-hub__placeholder,
   .gallery-hub__scrim,
   .gallery-hub__title,
   .gallery-expand,
   .gallery-expand__image,
+  .gallery-expand__placeholder,
   .gallery-expand__ink,
   .gallery-expand__void,
   .gallery-expand__title,
